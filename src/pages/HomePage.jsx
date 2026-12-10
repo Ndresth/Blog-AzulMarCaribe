@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { db } from '../firebase/config';
 import { collection, getDocs, orderBy, query, limit, startAfter, where } from 'firebase/firestore';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -77,10 +77,15 @@ export default function HomePage() {
   const categoriaActual = searchParams.get('cat') || 'Todas';
   const categoriaInfo = getCategoria(categoriaActual);
 
-  // En la portada sin filtros, las noticias ya vienen en el HTML: se pintan sin esperar
-  const inicial = categoriaActual === 'Todas' ? homeInicial() : null;
+  // Las noticias de la portada (o de la sección) ya vienen en el HTML: se pintan sin esperar
+  const inicial = homeInicial(categoriaActual);
   const [noticias, setNoticias] = useState(() => inicial || []);
   const [loading, setLoading] = useState(() => !inicial);
+  // Los datos del HTML solo sirven para la primera carga; al cambiar de sección se usa el esqueleto
+  const primeraCarga = useRef(true);
+  // Sección a la que pertenecen las noticias en pantalla: mientras no coincida con la
+  // elegida se muestra el esqueleto (evita ver un instante las tarjetas de otra sección)
+  const [seccionCargada, setSeccionCargada] = useState(() => (inicial ? categoriaActual : null));
   const [loadingMore, setLoadingMore] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [ultimoDoc, setUltimoDoc] = useState(null);
@@ -92,21 +97,32 @@ export default function HomePage() {
 
   // 1. CARGA INICIAL (si ya hay datos del HTML, se actualiza sin mostrar el esqueleto)
   useEffect(() => {
+    let vigente = true; // si se cambia de sección antes de que responda, se descarta la respuesta
     const cargarNoticiasIniciales = async () => {
-      if (!(categoriaActual === 'Todas' && homeInicial())) setLoading(true);
+      const usarInicial = primeraCarga.current && homeInicial(categoriaActual);
+      primeraCarga.current = false;
+      if (!usarInicial) setLoading(true);
       try {
         const snapshot = await getDocs(construirQuery(categoriaActual, PRIMERA_PAGINA));
+        if (!vigente) return;
         setUltimoDoc(snapshot.empty ? null : snapshot.docs[snapshot.docs.length - 1]);
         setHayMas(snapshot.docs.length === PRIMERA_PAGINA);
         setNoticias(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       } catch (error) {
         console.error("Error cargando noticias:", error);
+        if (!vigente) return;
+        // Si ya había datos del HTML se conservan; si no, se muestra el mensaje de "sin noticias"
+        if (!usarInicial) setNoticias([]);
       } finally {
-        setLoading(false);
+        if (vigente) {
+          setSeccionCargada(categoriaActual);
+          setLoading(false);
+        }
       }
     };
 
     cargarNoticiasIniciales();
+    return () => { vigente = false; };
   }, [categoriaActual]);
 
   // 2. CARGAR MÁS
@@ -231,7 +247,7 @@ export default function HomePage() {
           ))}
         </div>
 
-        {loading || (buscando && cargandoTodas) ? (
+        {loading || seccionCargada !== categoriaActual || (buscando && cargandoTodas) ? (
           <div className="row g-4">
             {[1, 2, 3, 4, 5, 6].map((n) => <PostSkeleton key={n} />)}
           </div>
