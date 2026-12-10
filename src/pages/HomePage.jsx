@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { db } from '../firebase/config';
 import { collection, getDocs, orderBy, query, limit, startAfter, where } from 'firebase/firestore';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -77,10 +77,12 @@ export default function HomePage() {
   const categoriaActual = searchParams.get('cat') || 'Todas';
   const categoriaInfo = getCategoria(categoriaActual);
 
-  // En la portada sin filtros, las noticias ya vienen en el HTML: se pintan sin esperar
-  const inicial = categoriaActual === 'Todas' ? homeInicial() : null;
+  // Las noticias de la portada (o de la sección) ya vienen en el HTML: se pintan sin esperar
+  const inicial = homeInicial(categoriaActual);
   const [noticias, setNoticias] = useState(() => inicial || []);
   const [loading, setLoading] = useState(() => !inicial);
+  // Los datos del HTML solo sirven para la primera carga; al cambiar de sección se usa el esqueleto
+  const primeraCarga = useRef(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [ultimoDoc, setUltimoDoc] = useState(null);
@@ -93,7 +95,9 @@ export default function HomePage() {
   // 1. CARGA INICIAL (si ya hay datos del HTML, se actualiza sin mostrar el esqueleto)
   useEffect(() => {
     const cargarNoticiasIniciales = async () => {
-      if (!(categoriaActual === 'Todas' && homeInicial())) setLoading(true);
+      const usarInicial = primeraCarga.current && homeInicial(categoriaActual);
+      primeraCarga.current = false;
+      if (!usarInicial) setLoading(true);
       try {
         const snapshot = await getDocs(construirQuery(categoriaActual, PRIMERA_PAGINA));
         setUltimoDoc(snapshot.empty ? null : snapshot.docs[snapshot.docs.length - 1]);

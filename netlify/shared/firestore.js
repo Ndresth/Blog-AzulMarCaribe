@@ -50,14 +50,15 @@ export const docToPost = (d) => {
 // región), para que las visitas siguientes no esperen a Firestore. Fuera de Netlify
 // (pruebas locales) no existe `caches` y se consulta directamente.
 const TTL_FIRESTORE = 60;
-async function fetchCacheado(url) {
-  if (typeof caches === "undefined") return fetch(url);
+// `claveCache` permite cachear consultas POST (runQuery) con una clave GET sintética
+async function fetchCacheado(url, init, claveCache) {
+  if (typeof caches === "undefined") return fetch(url, init);
   try {
     const cache = await caches.open("firestore");
-    const req = new Request(url);
+    const req = new Request(claveCache || url);
     const hit = await cache.match(req);
     if (hit) return hit;
-    const res = await fetch(url);
+    const res = await fetch(url, init);
     if (res.ok) {
       const copia = new Response(await res.clone().arrayBuffer(), {
         status: 200,
@@ -67,7 +68,7 @@ async function fetchCacheado(url) {
     }
     return res;
   } catch {
-    return fetch(url);
+    return fetch(url, init);
   }
 }
 
@@ -94,6 +95,24 @@ export async function listPosts({ max = 500, fields = ["titulo", "fecha"] } = {}
     pageToken = data.nextPageToken;
   }
   return posts;
+}
+
+// Últimas noticias de una sección (requiere el índice categoria + fecha, el mismo que usa la web)
+export async function listPostsCategoria(categoria, { max = 10, fields = ["titulo", "fecha"] } = {}) {
+  const body = JSON.stringify({
+    structuredQuery: {
+      from: [{ collectionId: "posts" }],
+      where: { fieldFilter: { field: { fieldPath: "categoria" }, op: "EQUAL", value: { stringValue: categoria } } },
+      orderBy: [{ field: { fieldPath: "fecha" }, direction: "DESCENDING" }],
+      limit: max,
+      select: { fields: fields.map((f) => ({ fieldPath: f })) },
+    },
+  });
+  const clave = `https://cache.local/categoria?c=${encodeURIComponent(categoria)}&n=${max}&f=${fields.join(",")}`;
+  const res = await fetchCacheado(`${BASE}:runQuery`, { method: "POST", headers: { "content-type": "application/json" }, body }, clave);
+  if (!res.ok) throw new Error(`Firestore ${res.status}`);
+  const filas = await res.json();
+  return filas.filter((f) => f.document).map((f) => docToPost(f.document));
 }
 
 // ---------- Utilidades para inyectar datos y precargar la foto principal ----------
