@@ -1,6 +1,6 @@
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, writeBatch, increment } from 'firebase/firestore';
-import { ref, uploadBytes, getBytes, deleteObject } from 'firebase/storage';
+import { ref, uploadBytes, getBytes, deleteObject, listAll } from 'firebase/storage';
 import fs from 'fs';
 
 // Se ejecuta con: npm run test:rules  (requiere Java para el emulador de Firebase)
@@ -104,6 +104,8 @@ const st = (c) => c.storage();
 await t('anónimo lee archivo antiguo', getBytes(ref(st(anon), 'otra_carpeta/vieja.jpg')), true);
 await t('admin sube imagen', uploadBytes(ref(st(admin), 'blog_images/a.jpg'), new Uint8Array(1024), { contentType: 'image/jpeg' }), true);
 await t('anónimo lee imagen', getBytes(ref(st(anon), 'blog_images/a.jpg')), true);
+await t('anónimo no puede listar las imágenes', listAll(ref(st(anon), 'blog_images')), false);
+await t('lector no puede listar las imágenes', listAll(ref(st(user), 'blog_images')), false);
 await t('lector no sube imagen', uploadBytes(ref(st(user), 'blog_images/b.jpg'), new Uint8Array(10), { contentType: 'image/jpeg' }), false);
 await t('admin no sube .txt como imagen', uploadBytes(ref(st(admin), 'blog_images/c.txt'), new Uint8Array(10), { contentType: 'text/plain' }), false);
 await t('admin no sube imagen > 5 MB', uploadBytes(ref(st(admin), 'blog_images/big.jpg'), new Uint8Array(5 * 1024 * 1024 + 1), { contentType: 'image/jpeg' }), false);

@@ -118,7 +118,7 @@ export async function listPostsCategoria(categoria, { max = 10, fields = ["titul
 // ---------- Utilidades para inyectar datos y precargar la foto principal ----------
 
 // Mismas URLs que genera el cliente (src/utils/img.js) para que la precarga se reutilice
-const REMOTA = /^https:\/\/firebasestorage\.googleapis\.com\//;
+const REMOTA = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/blog-cultural-app\.firebasestorage\.app\/o\//;
 const imgCdn = (url, w) => `/.netlify/images?url=${encodeURIComponent(url)}&w=${w}&q=75`;
 
 export const preloadImagen = (url, sizes) => {

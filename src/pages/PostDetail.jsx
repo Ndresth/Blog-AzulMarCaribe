@@ -12,7 +12,7 @@ import ShareButtons from '../components/ShareButtons';
 import PostCard from '../components/PostCard';
 import { postInicial } from '../utils/inicial';
 import { imgUrl, imgSrcSet, conRespaldo } from '../utils/img';
-import { ChevronRight, MessageSquare, Send, Trash2, Heart, LogIn, Clock, Compass } from 'lucide-react';
+import { ChevronRight, MessageSquare, Send, Trash2, Heart, LogIn, Clock, Compass, PlayCircle } from 'lucide-react';
 import { isAdminEmail, getCategoriaColor, handleImageError, formatearFecha, tiempoRelativo, iniciales, SITE_URL } from '../config/site';
 import { sanitizeHtml, htmlToText, getYouTubeEmbedUrl, tiempoLectura, limpiarTitulo } from '../utils/html';
 
@@ -53,13 +53,14 @@ export default function PostDetail() {
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
+      setIsAdmin(await isAdminEmail(user?.email));
     });
     return () => unsubscribe();
   }, []);
 
-  const isAdmin = isAdminEmail(currentUser?.email);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const handleLogin = async () => {
     const provider = new GoogleAuthProvider();
@@ -207,6 +208,10 @@ export default function PostDetail() {
   const seoImage = post.imagen || `${SITE_URL}/og-image.jpg`;
   const canonicalUrl = `${SITE_URL}/post/${id}`;
   const youtubeEmbed = post.videoUrl ? getYouTubeEmbedUrl(post.videoUrl) : null;
+  // Archivo de video reproducible (subido a Storage o enlace directo a .mp4/.webm...)
+  const videoDirecto = !youtubeEmbed && /^https:\/\/(firebasestorage\.googleapis\.com\/|[^?#]+\.(mp4|webm|mov|m4v|ogv)(\?|#|$))/i.test(post.videoUrl || '');
+  // Cualquier otro enlace (canal de YouTube, Facebook, Instagram...) se muestra como botón
+  const enlaceVideo = !youtubeEmbed && !videoDirecto && /^https?:\/\//i.test(post.videoUrl || '') ? post.videoUrl : null;
   const autor = post.autor || 'Redacción';
 
   return (
@@ -277,7 +282,15 @@ export default function PostDetail() {
         <div className="container">
           <div className="post-content" dangerouslySetInnerHTML={{ __html: post.contenido || '' }} />
 
-          {post.videoUrl && (
+          {enlaceVideo && (
+            <div className="article-narrow mt-5">
+              <a href={enlaceVideo} target="_blank" rel="noopener noreferrer" className="btn btn-dark rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2">
+                <PlayCircle size={18} /> Ver el video
+              </a>
+            </div>
+          )}
+
+          {(youtubeEmbed || videoDirecto) && (
             <div className="article-narrow mt-5" key={`video-section-${id}`}>
               <h2 className="section-title"><span className="bar" /> Video</h2>
               <div className="ratio ratio-16x9 video-frame">

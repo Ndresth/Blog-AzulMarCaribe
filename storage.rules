@@ -16,9 +16,10 @@ service firebase.storage {
         ];
     }
 
-    // Las portadas y videos del blog son públicos
+    // Las portadas, videos y pautas se pueden VER con su enlace, pero no LISTAR:
+    // así nadie puede enumerar todo lo que se ha subido (fotos de noticias borradas, etc.)
     match /{allPaths=**} {
-      allow read: if true;
+      allow get: if true;
     }
 
     match /blog_images/{file} {

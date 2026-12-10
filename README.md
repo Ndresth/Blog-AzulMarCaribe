@@ -27,14 +27,16 @@ VITE_MEASUREMENT_ID=
 
 | Ruta | Qué contiene |
 |------|--------------|
-| `src/config/site.js` | Lista de admins, categorías (color e ícono), imagen de respaldo, formato de fecha |
+| `src/config/site.js` | Huellas de los correos de admins, categorías (color e ícono), imagen de respaldo, formato de fecha |
 | `src/utils/html.js` | Sanitizador de HTML, HTML→texto y conversión de enlaces de YouTube |
 | `src/pages/` | Páginas (inicio, detalle, panel admin, login, etc.) |
 | `src/components/` | Navbar, Footer, `PostCard` (tarjeta de noticia), `PageHero`, editor (`BlogForm`), ticker, botones de compartir |
 | `src/index.css` | Sistema de diseño: colores, tipografía (Inter + Source Serif 4, alojadas en el sitio) y estilos de componentes |
 | `netlify/edge-functions/inject-meta.js` | Inserta título/descripción/imagen de cada noticia en el HTML para Facebook, WhatsApp y X |
 
-- **Agregar un admin:** añadir el correo (en minúsculas) en **tres** lugares: `ADMIN_EMAILS` en `src/config/site.js`, `isAdmin()` en `firestore.rules` y `isAdmin()` en `storage.rules`. Luego publicar las reglas.
+- **Agregar un admin:** en **tres** lugares:
+  1. `npm run admin:hash -- correo@gmail.com` y pegar la línea que imprime en `ADMIN_HASHES` (`src/config/site.js`). El sitio guarda solo huellas SHA-256 para no publicar los correos en el código.
+  2. El correo (en minúsculas) en `isAdmin()` de `firestore.rules` y de `storage.rules`, y publicar las reglas. Las reglas no son públicas y son las que dan la seguridad real.
 - **Agregar una categoría:** añadirla a `CATEGORIAS` en `src/config/site.js`; filtros, badges y el editor la toman de ahí.
 
 ## Reglas de seguridad (Firestore y Storage)
@@ -45,7 +47,7 @@ Las reglas viven en `firestore.rules` y `storage.rules`. Resumen:
 - **Me gusta:** un like por usuario; el contador solo puede cambiar ±1 en la misma operación que crea/borra el like.
 - **Comentarios:** cualquier usuario con sesión, máx. 1000 caracteres, sin email; los borra el admin o su autor.
 - **Pauta (`config/pauta`):** lectura pública; solo admins la crean, editan o borran (enlace vacío o `http(s)://`).
-- **Storage:** lectura pública; solo admins suben a `blog_images/` y `blog_pautas/` (imágenes < 5 MB) y `blog_videos/` (videos < 100 MB).
+- **Storage:** cualquiera puede ver un archivo con su enlace, pero nadie puede listar el bucket; solo admins suben a `blog_images/` y `blog_pautas/` (imágenes < 5 MB) y `blog_videos/` (videos < 100 MB).
 
 Probarlas (requiere Java):
 
@@ -61,6 +63,12 @@ Publicarlas (una de dos):
 ## Pauta publicitaria
 
 Desde **Panel admin → Pauta** se sube una imagen (y opcionalmente un enlace). Aparece en una ventana al entrar al sitio, una vez por visita, y se cierra con la X o Esc. Si se sube una pauta nueva, vuelve a mostrarse a todos. Para pausarla, desactivar el interruptor y guardar.
+
+## Dependencias
+
+- `firebase` está fijado en `~12.14.0` a propósito: desde la 12.15, Firestore incluye en el navegador la librería `re2js` (+250 KB, +60 KB comprimidos) que el blog no usa. Antes de subirlo, comparar el tamaño de `dist/assets/firebase-*.js` en `npm run build`.
+- `overrides` fuerza `@grpc/grpc-js` ≥ 1.14.7 (corrige avisos de seguridad; solo lo usa Firebase en Node, nunca llega al navegador).
+- `npm audit` debe dar 0 vulnerabilidades.
 
 ## SEO
 
