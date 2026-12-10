@@ -70,3 +70,36 @@ export async function listPosts({ max = 500, fields = ["titulo", "fecha"] } = {}
   }
   return posts;
 }
+
+// ---------- Utilidades para inyectar datos y precargar la foto principal ----------
+
+// Mismas URLs que genera el cliente (src/utils/img.js) para que la precarga se reutilice
+const REMOTA = /^https:\/\/firebasestorage\.googleapis\.com\//;
+const imgCdn = (url, w) => `/.netlify/images?url=${encodeURIComponent(url)}&w=${w}&q=75`;
+
+export const preloadImagen = (url, sizes) => {
+  if (!REMOTA.test(url || "")) return "";
+  const srcset = [640, 960, 1280, 1600].map((w) => `${imgCdn(url, w)} ${w}w`).join(", ");
+  return `<link rel="preload" as="image" fetchpriority="high" href="${escapeXml(imgCdn(url, 1200))}" imagesrcset="${escapeXml(srcset)}" imagesizes="${escapeXml(sizes)}" />`;
+};
+
+// JSON seguro dentro de <script>: evita que "</script>" o "<!--" cierren la etiqueta
+export const safeJson = (obj) => JSON.stringify(obj).replace(/</g, "\\u003c").replace(/\u2028|\u2029/g, " ");
+
+// Campos que necesita el cliente para pintar sin consultar Firestore
+export const CAMPOS_POST = ["titulo", "categoria", "contenido", "imagen", "autor", "fecha", "likes", "videoUrl"];
+export const paraCliente = (p) => {
+  const out = { id: p.id };
+  CAMPOS_POST.forEach((k) => { if (p[k] !== undefined) out[k] = p[k]; });
+  return out;
+};
+
+// Navegador: siempre revalida. CDN de Netlify: 60 s en caché y luego sirve la copia
+// anterior mientras se actualiza en segundo plano (stale-while-revalidate)
+export const cabecerasHtml = (headers) => {
+  headers.set("content-type", "text/html; charset=utf-8");
+  headers.delete("content-length");
+  headers.set("cache-control", "public, max-age=0, must-revalidate");
+  headers.set("netlify-cdn-cache-control", "public, durable, s-maxage=60, stale-while-revalidate=600");
+  return headers;
+};

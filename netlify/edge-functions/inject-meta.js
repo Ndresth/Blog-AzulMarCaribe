@@ -1,4 +1,4 @@
-import { getPost, toPlainText, SITE_URL } from "../shared/firestore.js";
+import { getPost, toPlainText, SITE_URL, safeJson, preloadImagen, paraCliente, cabecerasHtml } from "../shared/firestore.js";
 
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.jpg`;
 const LOGO = `${SITE_URL}/logo.png`;
@@ -12,8 +12,6 @@ const escapeHtml = (str) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 
-// JSON seguro dentro de <script>: evita que "</script>" o "<!--" cierren la etiqueta
-const safeJson = (obj) => JSON.stringify(obj).replace(/</g, "\\u003c");
 
 export default async (request, context) => {
   const url = new URL(request.url);
@@ -75,6 +73,10 @@ export default async (request, context) => {
       `<meta name="twitter:image" content="${imagen}" />`,
       `<link rel="canonical" href="${canonical}" />`,
       `<script type="application/ld+json">${safeJson(jsonLd)}</script>`,
+      // La foto principal empieza a descargarse sin esperar al JavaScript
+      preloadImagen(post.imagen, "(min-width: 1080px) 1040px, 100vw"),
+      // La noticia viaja en el HTML: el navegador la pinta sin consultar Firestore
+      `<script>window.__POST_INICIAL__=${safeJson(paraCliente(post))}</script>`,
     ].filter(Boolean).join("\n    ");
 
     // Quitamos las meta genéricas del index.html y ponemos las de la noticia
@@ -84,10 +86,7 @@ export default async (request, context) => {
       .replace(/<link[^>]*rel=["']canonical["'][^>]*>\s*/gi, "")
       .replace(/<\/head>/i, `    ${metaTags}\n  </head>`);
 
-    const headers = new Headers(originalResponse.headers);
-    headers.set("content-type", "text/html; charset=utf-8");
-    headers.delete("content-length");
-    headers.set("cache-control", "public, max-age=0, must-revalidate");
+    const headers = cabecerasHtml(new Headers(originalResponse.headers));
 
     return new Response(updatedPage, { status: originalResponse.status, headers });
   } catch (error) {

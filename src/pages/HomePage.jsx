@@ -10,6 +10,7 @@ import PostCard, { CategoryLabel, PostMeta } from '../components/PostCard';
 import { CATEGORIAS, getCategoria, handleImageError, FALLBACK_IMAGE } from '../config/site';
 import { resumen, htmlToText, limpiarTitulo } from '../utils/html';
 import { imgUrl, imgSrcSet, conRespaldo } from '../utils/img';
+import { homeInicial } from '../utils/inicial';
 
 // Primera carga: 1 destacada + 3 laterales + 6 en la grilla. Luego de a 9 (3 filas de 3).
 const PRIMERA_PAGINA = 10;
@@ -72,8 +73,14 @@ function ItemLateral({ post }) {
 }
 
 export default function HomePage() {
-  const [noticias, setNoticias] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const categoriaActual = searchParams.get('cat') || 'Todas';
+  const categoriaInfo = getCategoria(categoriaActual);
+
+  // En la portada sin filtros, las noticias ya vienen en el HTML: se pintan sin esperar
+  const inicial = categoriaActual === 'Todas' ? homeInicial() : null;
+  const [noticias, setNoticias] = useState(() => inicial || []);
+  const [loading, setLoading] = useState(() => !inicial);
   const [loadingMore, setLoadingMore] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [ultimoDoc, setUltimoDoc] = useState(null);
@@ -83,14 +90,10 @@ export default function HomePage() {
   const [todas, setTodas] = useState(null);
   const [cargandoTodas, setCargandoTodas] = useState(false);
 
-  const [searchParams, setSearchParams] = useSearchParams();
-  const categoriaActual = searchParams.get('cat') || 'Todas';
-  const categoriaInfo = getCategoria(categoriaActual);
-
-  // 1. CARGA INICIAL
+  // 1. CARGA INICIAL (si ya hay datos del HTML, se actualiza sin mostrar el esqueleto)
   useEffect(() => {
     const cargarNoticiasIniciales = async () => {
-      setLoading(true);
+      if (!(categoriaActual === 'Todas' && homeInicial())) setLoading(true);
       try {
         const snapshot = await getDocs(construirQuery(categoriaActual, PRIMERA_PAGINA));
         setUltimoDoc(snapshot.empty ? null : snapshot.docs[snapshot.docs.length - 1]);
