@@ -3,9 +3,10 @@ import { db } from '../firebase/config';
 import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { Link } from 'react-router-dom';
 import { limpiarTitulo } from '../utils/html';
+import { homeInicial } from '../utils/inicial';
 
 export default function NewsTicker() {
-  const [noticias, setNoticias] = useState([]);
+  const [noticias, setNoticias] = useState(() => homeInicial()?.slice(0, 5) || []);
 
   useEffect(() => {
     const fetchRecientes = async () => {

@@ -10,6 +10,7 @@ import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from 'firebas
 import { Helmet } from 'react-helmet-async';
 import ShareButtons from '../components/ShareButtons';
 import PostCard from '../components/PostCard';
+import { postInicial } from '../utils/inicial';
 import { imgUrl, imgSrcSet, conRespaldo } from '../utils/img';
 import { ChevronRight, MessageSquare, Send, Trash2, Heart, LogIn, Clock, Compass } from 'lucide-react';
 import { isAdminEmail, getCategoriaColor, handleImageError, formatearFecha, tiempoRelativo, iniciales, SITE_URL } from '../config/site';
@@ -33,15 +34,19 @@ const MAX_COMENTARIO = 1000;
 
 export default function PostDetail() {
   const { id } = useParams();
-  const [post, setPost] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Si la noticia viene en el HTML se pinta de inmediato (y luego se actualiza en segundo plano)
+  const [post, setPost] = useState(() => {
+    const p = postInicial(id);
+    return p ? { ...p, contenido: sanitizeHtml(p.contenido || '') } : null;
+  });
+  const [loading, setLoading] = useState(() => !postInicial(id));
   const [relacionadas, setRelacionadas] = useState([]); 
   
   const [comentarios, setComentarios] = useState([]);
   const [nuevoComentario, setNuevoComentario] = useState('');
   
   const [currentUser, setCurrentUser] = useState(null);
-  const [likes, setLikes] = useState(0);
+  const [likes, setLikes] = useState(() => postInicial(id)?.likes || 0);
   const [hasLiked, setHasLiked] = useState(false);
   const [likePending, setLikePending] = useState(false);
   const [errorComentario, setErrorComentario] = useState('');
@@ -64,7 +69,7 @@ export default function PostDetail() {
   // CARGAR NOTICIA
   useEffect(() => {
     const getPost = async () => {
-      setLoading(true);
+      if (!postInicial(id)) setLoading(true);
       try {
         const docRef = doc(db, "posts", id);
         const docSnap = await getDoc(docRef);
