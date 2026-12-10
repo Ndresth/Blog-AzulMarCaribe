@@ -115,6 +115,17 @@ const quitarVacios = (raiz) => {
     if (vacio && EN_LINEA.has(el.tagName) && el.tagName !== 'A') el.replaceWith(...el.childNodes);
     else if (vacio && BLOQUES.has(el.tagName)) el.remove();
   });
+  // Subtítulos escritos en MAYÚSCULAS en un párrafo propio: se muestran en negrita
+  raiz.querySelectorAll('p').forEach((p) => {
+    const t = p.textContent.trim();
+    const letras = t.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '');
+    if (t.length >= 4 && t.length <= 100 && letras.length >= 4 && letras === letras.toUpperCase()
+        && !/[.:]$/.test(t) && !p.querySelector('b, strong')) {
+      const b = p.ownerDocument.createElement('b');
+      b.append(...p.childNodes);
+      p.append(b);
+    }
+  });
   // Saltos de línea sobrantes al principio o al final
   while (raiz.firstChild?.nodeName === 'BR') raiz.firstChild.remove();
   while (raiz.lastChild?.nodeName === 'BR') raiz.lastChild.remove();
