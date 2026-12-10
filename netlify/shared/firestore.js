@@ -46,8 +46,33 @@ export const docToPost = (d) => {
   return out;
 };
 
+// Guarda las respuestas de Firestore 60 s en la Cache API de Netlify (compartida por
+// región), para que las visitas siguientes no esperen a Firestore. Fuera de Netlify
+// (pruebas locales) no existe `caches` y se consulta directamente.
+const TTL_FIRESTORE = 60;
+async function fetchCacheado(url) {
+  if (typeof caches === "undefined") return fetch(url);
+  try {
+    const cache = await caches.open("firestore");
+    const req = new Request(url);
+    const hit = await cache.match(req);
+    if (hit) return hit;
+    const res = await fetch(url);
+    if (res.ok) {
+      const copia = new Response(await res.clone().arrayBuffer(), {
+        status: 200,
+        headers: { "content-type": "application/json", "cache-control": `public, s-maxage=${TTL_FIRESTORE}` },
+      });
+      cache.put(req, copia).catch(() => {});
+    }
+    return res;
+  } catch {
+    return fetch(url);
+  }
+}
+
 export async function getPost(id) {
-  const res = await fetch(`${BASE}/posts/${id}`);
+  const res = await fetchCacheado(`${BASE}/posts/${id}`);
   if (!res.ok) return null;
   const data = await res.json();
   return data?.fields ? docToPost(data) : null;
@@ -61,7 +86,7 @@ export async function listPosts({ max = 500, fields = ["titulo", "fecha"] } = {}
     const params = new URLSearchParams({ pageSize: String(Math.min(300, max - posts.length)), orderBy: "fecha desc" });
     fields.forEach((f) => params.append("mask.fieldPaths", f));
     if (pageToken) params.set("pageToken", pageToken);
-    const res = await fetch(`${BASE}/posts?${params}`);
+    const res = await fetchCacheado(`${BASE}/posts?${params}`);
     if (!res.ok) throw new Error(`Firestore ${res.status}`);
     const data = await res.json();
     (data.documents || []).forEach((d) => posts.push(docToPost(d)));
@@ -95,11 +120,12 @@ export const paraCliente = (p) => {
 };
 
 // Navegador: siempre revalida. CDN de Netlify: 60 s en caché y luego sirve la copia
-// anterior mientras se actualiza en segundo plano (stale-while-revalidate)
+// anterior mientras se actualiza en segundo plano (stale-while-revalidate).
+// La caché del CDN es por servidor; la de Firestore (arriba) es por región.
 export const cabecerasHtml = (headers) => {
   headers.set("content-type", "text/html; charset=utf-8");
   headers.delete("content-length");
   headers.set("cache-control", "public, max-age=0, must-revalidate");
-  headers.set("netlify-cdn-cache-control", "public, durable, s-maxage=60, stale-while-revalidate=600");
+  headers.set("netlify-cdn-cache-control", "public, s-maxage=60, stale-while-revalidate=600");
   return headers;
 };
