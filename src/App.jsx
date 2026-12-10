@@ -41,7 +41,7 @@ const ProtectedRoute = ({ children, requireProfile = true }) => {
       if (usuarioFirebase) {
         setCurrentUser(usuarioFirebase);
         
-        if (isAdminEmail(usuarioFirebase.email)) {
+        if (await isAdminEmail(usuarioFirebase.email)) {
             if (!requireProfile) {
                 setStatus('authorized');
                 return;

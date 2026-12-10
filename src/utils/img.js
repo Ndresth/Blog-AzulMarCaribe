@@ -1,7 +1,8 @@
 // Netlify Image CDN: redimensiona y convierte a WebP/AVIF las fotos de Firebase Storage
 // al vuelo y las guarda en caché. Los archivos originales no se tocan.
 // Solo en producción (en `npm run dev` no existe /.netlify/images).
-const REMOTA = /^https:\/\/firebasestorage\.googleapis\.com\//;
+// Solo el bucket del blog (Netlify rechaza cualquier otro, ver netlify.toml)
+const REMOTA = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/blog-cultural-app\.firebasestorage\.app\/o\//;
 
 export const puedeOptimizar = (url) => import.meta.env.PROD && REMOTA.test(url || '');
 

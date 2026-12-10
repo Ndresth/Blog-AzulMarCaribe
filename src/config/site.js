@@ -3,16 +3,25 @@ import { Drama, Film, Newspaper, Facebook, Instagram, Twitter, Youtube } from 'l
 export const SITE_URL = 'https://blog-azulmarcaribe.netlify.app';
 export const FALLBACK_IMAGE = '/logo.png';
 
-// LISTA ÚNICA DE ADMINS (siempre en minúsculas: Firebase entrega el email en minúsculas)
-export const ADMIN_EMAILS = [
-  'yamithadresjulio@gmail.com',
-  'xiomysofy24@gmail.com',
-  'delosreyesxiomara75@gmail.com',
-  'linaospina003@gmail.com',
+// ADMINS: huellas SHA-256 (con sal) de los correos, para no publicarlos en el código del sitio.
+// Para agregar un admin: `npm run admin:hash -- correo@gmail.com` y pegar el resultado aquí.
+// Esto solo decide qué botones se muestran: la seguridad real está en firestore.rules y storage.rules.
+const SAL_ADMIN = 'azulmarcaribe:admin:';
+const ADMIN_HASHES = [
+  '90107e443f1a5421d59c5884bc4e160e6aef333c71f9b843779697de993d7fb9', // y***@gmail.com
+  '6db772b3d7af98924ac4aafdffd011b79d5851c0d5bae42c9daebdef61948703', // x***@gmail.com
+  'cd0f8ea93137a55eee90a8a1fea863a023897ab468a3f46e19b784261d9e489f', // d***@gmail.com
+  '4fa48f6078249abf4ce9e1539d8830b3f5f4a15f405bf390da8d6ced0935c416', // l***@gmail.com
 ];
 
-export const isAdminEmail = (email) =>
-  !!email && ADMIN_EMAILS.includes(email.toLowerCase());
+const sha256 = async (texto) => {
+  const datos = new TextEncoder().encode(texto);
+  const huella = await crypto.subtle.digest('SHA-256', datos);
+  return [...new Uint8Array(huella)].map((b) => b.toString(16).padStart(2, '0')).join('');
+};
+
+export const isAdminEmail = async (email) =>
+  !!email && ADMIN_HASHES.includes(await sha256(SAL_ADMIN + email.trim().toLowerCase()));
 
 // CATEGORÍAS: nombre guardado en Firestore, clase del badge e ícono
 // color: tono de la sección (texto de etiquetas, subrayados, chips)

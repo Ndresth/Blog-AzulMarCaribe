@@ -206,7 +206,10 @@ export default function BlogForm({ onPostCreated, postToEdit, onCancel, onNotify
   };
 
   const palabras = htmlToText(formData.contenido).split(' ').filter(Boolean).length;
-  const youtubeOk = formData.videoUrl ? !!getYouTubeEmbedUrl(formData.videoUrl) : true;
+  // Sin aviso si está vacío, es un video de YouTube o es un archivo de video (p. ej. uno ya subido)
+  const youtubeOk = !formData.videoUrl
+    || !!getYouTubeEmbedUrl(formData.videoUrl)
+    || /^https:\/\/(firebasestorage\.googleapis\.com\/|[^?#]+\.(mp4|webm|mov|m4v|ogv)(\?|#|$))/i.test(formData.videoUrl);
   const autorPreview = postToEdit?.autor || auth.currentUser?.displayName || 'Redacción';
 
   return (
@@ -386,7 +389,7 @@ export default function BlogForm({ onPostCreated, postToEdit, onCancel, onNotify
                       onChange={(e) => setCampo('videoUrl', e.target.value)}
                       disabled={loading}
                     />
-                    {!youtubeOk && <div className="invalid-feedback">No es un enlace de YouTube reconocido; se mostrará como video directo.</div>}
+                    {!youtubeOk && <div className="invalid-feedback">No es un video de YouTube reproducible (por ejemplo, el enlace de un canal): en la noticia saldrá un botón “Ver el video”.</div>}
                     {!formData.videoUrl && (
                       <>
                         <div className="text-center small text-muted my-2">o</div>

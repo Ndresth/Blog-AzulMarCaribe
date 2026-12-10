@@ -21,7 +21,7 @@
 
 # Netlify Image CDN: permite optimizar las fotos alojadas en Firebase Storage
 [images]
-  remote_images = ["https://firebasestorage\\.googleapis\\.com/.*"]
+  remote_images = ["https://firebasestorage\\.googleapis\\.com/v0/b/blog-cultural-app\\.firebasestorage\\.app/o/.*"]
 
 # El manifest de la app debe servirse con su tipo correcto
 [[headers]]
@@ -41,3 +41,6 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Frame-Options = "SAMEORIGIN"
+    # Directivas que no afectan a Firebase, el login de Google ni los videos de YouTube
+    Content-Security-Policy = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"
