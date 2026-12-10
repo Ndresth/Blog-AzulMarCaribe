@@ -15,6 +15,7 @@ import { eliminarNoticiaCompleta } from '../utils/firebaseAdmin';
 import { CategoryLabel } from '../components/PostCard';
 import { CATEGORIAS, handleImageError, formatearFechaCorta, tiempoRelativo, iniciales, FALLBACK_IMAGE } from '../config/site';
 import './admin.css';
+import { limpiarTitulo } from '../utils/html';
 
 const normalizar = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -95,7 +96,7 @@ function Dashboard({ posts, onNew, onEdit, goToList }) {
                 <img src={p.imagen || FALLBACK_IMAGE} alt="" onError={handleImageError} />
                 <div className="flex-grow-1 min-w-0">
                   <CategoryLabel categoria={p.categoria} />
-                  <div className="title">{p.titulo}</div>
+                  <div className="title">{limpiarTitulo(p.titulo)}</div>
                   <small className="text-muted">{p.autor || 'Redacción'} · {tiempoRelativo(p.fecha)}</small>
                 </div>
                 <button className="icon-btn" onClick={() => onEdit(p)} title="Editar" aria-label={`Editar ${p.titulo}`}><Pencil size={16} /></button>
@@ -130,7 +131,7 @@ function Dashboard({ posts, onNew, onEdit, goToList }) {
             ) : top.filter((p) => p.likes).map((p, i) => (
               <Link key={p.id} to={`/post/${p.id}`} target="_blank" className="mini-list-item text-decoration-none">
                 <span className="fw-bold text-muted" style={{ width: 18 }}>{i + 1}</span>
-                <div className="title flex-grow-1">{p.titulo}</div>
+                <div className="title flex-grow-1">{limpiarTitulo(p.titulo)}</div>
                 <span className="d-inline-flex align-items-center gap-1 small fw-semibold" style={{ color: '#e11d48' }}>
                   <Heart size={14} fill="currentColor" /> {p.likes}
                 </span>
@@ -206,7 +207,7 @@ function PostsTable({ posts, loading, onEdit, onDelete, onComments, onNew }) {
                     <div className="d-flex align-items-center gap-3">
                       <img className="thumb" src={p.imagen || FALLBACK_IMAGE} alt="" loading="lazy" onError={handleImageError} />
                       <div className="min-w-0">
-                        <div className="post-title">{p.titulo}</div>
+                        <div className="post-title">{limpiarTitulo(p.titulo)}</div>
                         <small className="text-muted">{p.autor || 'Redacción'}</small>
                       </div>
                     </div>
@@ -251,7 +252,7 @@ function CommentsDrawer({ post, onClose, onDeleteComment, comments, loading }) {
         <div className="drawer-head">
           <div className="flex-grow-1 min-w-0">
             <div className="small text-muted fw-semibold d-flex align-items-center gap-2"><MessageSquare size={14} /> Comentarios ({comments.length})</div>
-            <h2 id="drawer-title" className="h6 fw-bold mb-0 mt-1">{post.titulo}</h2>
+            <h2 id="drawer-title" className="h6 fw-bold mb-0 mt-1">{limpiarTitulo(post.titulo)}</h2>
           </div>
           <button className="icon-btn" onClick={onClose} aria-label="Cerrar"><X size={18} /></button>
         </div>
@@ -529,7 +530,7 @@ export default function AdminPanel() {
         <ConfirmModal
           title={confirm.type === 'post' ? '¿Eliminar esta noticia?' : '¿Eliminar este comentario?'}
           message={confirm.type === 'post'
-            ? `Se borrará “${confirm.item.titulo}” junto con sus comentarios, sus “Me gusta” y su portada/video subidos. Esta acción no se puede deshacer.`
+            ? `Se borrará “${limpiarTitulo(confirm.item.titulo)}” junto con sus comentarios, sus “Me gusta” y su portada/video subidos. Esta acción no se puede deshacer.`
             : 'El comentario se borrará definitivamente.'}
           onConfirm={executeDelete}
           onCancel={() => !deleting && setConfirm(null)}

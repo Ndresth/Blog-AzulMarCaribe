@@ -12,6 +12,16 @@
   function = "feeds"
   path = "/rss.xml"
 
+# Netlify Image CDN: permite optimizar las fotos alojadas en Firebase Storage
+[images]
+  remote_images = ["https://firebasestorage\\.googleapis\\.com/.*"]
+
+# El manifest de la app debe servirse con su tipo correcto
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+
 # Los assets de Vite llevan hash en el nombre: se pueden cachear 1 año
 [[headers]]
   for = "/assets/*"

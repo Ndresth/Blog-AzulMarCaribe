@@ -20,7 +20,13 @@ export const toPlainText = (html) =>
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&")
+    // Marcas de WhatsApp (*negrita*, _cursiva_) y caracteres invisibles
+    .replace(/\*/g, "")
+    .replace(/(^|[\s"“«(¿¡•])_+/g, "$1")
+    .replace(/_+(?=$|[\s.,;:!?"”»)…])/g, "")
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, "")
     .replace(/\s+/g, " ")
+    .replace(/^[\s•·\-–—]+/, "")
     .trim();
 
 // Convierte los valores tipados de Firestore REST ({stringValue}, {integerValue}...) a JS

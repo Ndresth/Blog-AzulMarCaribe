@@ -17,7 +17,7 @@ import PostCard from './PostCard';
 import { borrarArchivo } from '../utils/firebaseAdmin';
 import { comprimirImagen } from '../utils/imagen';
 import { CATEGORIAS } from '../config/site';
-import { sanitizeHtml, htmlToText, getYouTubeEmbedUrl } from '../utils/html';
+import { sanitizeHtml, htmlToText, getYouTubeEmbedUrl, limpiarTitulo } from '../utils/html';
 
 const MAX_IMAGE_MB = 5;
 const MAX_VIDEO_MB = 100;
@@ -164,7 +164,7 @@ export default function BlogForm({ onPostCreated, postToEdit, onCancel, onNotify
       // 2. Preparar datos para Firestore (mismos campos de siempre)
       const user = auth.currentUser;
       const datosFinales = {
-        titulo: formData.titulo.trim(),
+        titulo: limpiarTitulo(formData.titulo),
         categoria: formData.categoria,
         imagen: imageUrl,
         videoUrl: videoLink || '',

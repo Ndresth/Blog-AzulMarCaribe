@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { X } from 'lucide-react';
 import { db } from '../firebase/config';
+import { imgUrl } from '../utils/img';
 
 const CLAVE = 'pauta-vista';
 
@@ -33,7 +34,7 @@ export default function PautaModal() {
           setPauta(data);
           timer = setTimeout(() => !cancelado && setVisible(true), 600);
         };
-        img.src = data.imagen;
+        img.src = imgUrl(data.imagen, 1080);
       } catch (error) {
         console.error('Error cargando la pauta:', error);
       }
@@ -64,7 +65,7 @@ export default function PautaModal() {
 
   if (!visible || !pauta) return null;
 
-  const imagen = <img src={pauta.imagen} alt="Publicidad" />;
+  const imagen = <img src={imgUrl(pauta.imagen, 1080)} alt="Publicidad" />;
 
   return (
     <div className="pauta-backdrop" role="dialog" aria-modal="true" aria-label="Publicidad">

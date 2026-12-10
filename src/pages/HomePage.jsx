@@ -8,7 +8,8 @@ import PostSkeleton from '../components/PostSkeleton';
 import NewsTicker from '../components/NewsTicker';
 import PostCard, { CategoryLabel, PostMeta } from '../components/PostCard';
 import { CATEGORIAS, getCategoria, handleImageError, FALLBACK_IMAGE } from '../config/site';
-import { resumen, htmlToText } from '../utils/html';
+import { resumen, htmlToText, limpiarTitulo } from '../utils/html';
+import { imgUrl, imgSrcSet, conRespaldo } from '../utils/img';
 
 // Primera carga: 1 destacada + 3 laterales + 6 en la grilla. Luego de a 9 (3 filas de 3).
 const PRIMERA_PAGINA = 10;
@@ -29,10 +30,17 @@ const construirQuery = (categoria, cantidad, despuesDe) => {
 function HeroDestacada({ post }) {
   return (
     <Link to={`/post/${post.id}`} className="hero-card">
-      <img src={post.imagen || FALLBACK_IMAGE} alt="" onError={handleImageError} fetchPriority="high" />
+      <img
+        src={post.imagen ? imgUrl(post.imagen, 1200) : FALLBACK_IMAGE}
+        srcSet={imgSrcSet(post.imagen, [640, 960, 1280, 1600])}
+        sizes="(min-width: 992px) 66vw, 100vw"
+        alt=""
+        fetchPriority="high"
+        onError={conRespaldo(post.imagen, handleImageError)}
+      />
       <div className="hero-body">
         <CategoryLabel categoria={post.categoria} chip />
-        <h2>{post.titulo}</h2>
+        <h2>{limpiarTitulo(post.titulo)}</h2>
         {resumen(post.contenido, 200) && <p className="d-none d-md-block">{resumen(post.contenido, 200)}</p>}
         <PostMeta post={post} />
       </div>
@@ -44,11 +52,19 @@ function ItemLateral({ post }) {
   return (
     <Link to={`/post/${post.id}`} className="side-item">
       <div className="thumb">
-        <img src={post.imagen || FALLBACK_IMAGE} alt="" loading="lazy" onError={handleImageError} />
+        <img
+          src={post.imagen ? imgUrl(post.imagen, 240) : FALLBACK_IMAGE}
+          srcSet={imgSrcSet(post.imagen, [240, 360])}
+          sizes="116px"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={conRespaldo(post.imagen, handleImageError)}
+        />
       </div>
       <div className="flex-grow-1 min-w-0">
         <CategoryLabel categoria={post.categoria} />
-        <h3>{post.titulo}</h3>
+        <h3>{limpiarTitulo(post.titulo)}</h3>
         <PostMeta post={post} showAuthor={false} />
       </div>
     </Link>
