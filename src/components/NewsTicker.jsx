@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { db } from '../firebase/config';
 import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { Link } from 'react-router-dom';
+import { limpiarTitulo } from '../utils/html';
 
 export default function NewsTicker() {
   const [noticias, setNoticias] = useState([]);
@@ -38,7 +39,7 @@ export default function NewsTicker() {
                 aria-hidden={i >= noticias.length}
                 tabIndex={i >= noticias.length ? -1 : undefined}
               >
-                {nota.titulo}
+                {limpiarTitulo(nota.titulo)}
               </Link>
             ))}
           </div>

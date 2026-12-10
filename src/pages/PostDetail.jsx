@@ -10,9 +10,10 @@ import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from 'firebas
 import { Helmet } from 'react-helmet-async';
 import ShareButtons from '../components/ShareButtons';
 import PostCard from '../components/PostCard';
+import { imgUrl, imgSrcSet, conRespaldo } from '../utils/img';
 import { ChevronRight, MessageSquare, Send, Trash2, Heart, LogIn, Clock, Compass } from 'lucide-react';
 import { isAdminEmail, getCategoriaColor, handleImageError, formatearFecha, tiempoRelativo, iniciales, SITE_URL } from '../config/site';
-import { sanitizeHtml, htmlToText, getYouTubeEmbedUrl, tiempoLectura } from '../utils/html';
+import { sanitizeHtml, htmlToText, getYouTubeEmbedUrl, tiempoLectura, limpiarTitulo } from '../utils/html';
 
 // Barra fina que indica cuánto del artículo se ha leído
 function ReadingProgress() {
@@ -196,7 +197,7 @@ export default function PostDetail() {
     );
   }
 
-  const seoTitle = htmlToText(post.titulo);
+  const seoTitle = limpiarTitulo(htmlToText(post.titulo));
   const seoDesc = htmlToText(post.contenido).substring(0, 160) || `${seoTitle} - Azul Mar Caribe`;
   const seoImage = post.imagen || `${SITE_URL}/og-image.jpg`;
   const canonicalUrl = `${SITE_URL}/post/${id}`;
@@ -231,7 +232,7 @@ export default function PostDetail() {
               </Link>
             </nav>
 
-            <h1 className="article-title mb-4">{post.titulo}</h1>
+            <h1 className="article-title mb-4">{seoTitle}</h1>
 
             <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 pb-4 mb-4 border-bottom">
               <div className="d-flex align-items-center gap-3">
@@ -252,7 +253,18 @@ export default function PostDetail() {
 
         {post.imagen && (
           <figure className="article-figure container mb-5">
-            <img src={post.imagen} alt={seoTitle} onError={handleImageError} fetchPriority="high" />
+            {/* Caja de proporción fija: evita que la página salte al cargar la foto.
+                La foto se ve completa y el espacio sobrante se rellena con la misma foto difuminada */}
+            <div className="article-media" style={{ '--media-bg': `url("${imgUrl(post.imagen, 64).replace(/"/g, '%22')}")` }}>
+              <img
+                src={imgUrl(post.imagen, 1200)}
+                srcSet={imgSrcSet(post.imagen, [640, 960, 1280, 1600])}
+                sizes="(min-width: 1080px) 1040px, 100vw"
+                alt={seoTitle}
+                fetchPriority="high"
+                onError={conRespaldo(post.imagen, handleImageError)}
+              />
+            </div>
           </figure>
         )}
 
